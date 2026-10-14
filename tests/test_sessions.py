@@ -1,0 +1,189 @@
+"""@req REQ-02 @req REQ-03 @req REQ-04 @req REQ-14 @req REQ-16
+@req REQ-15 @req REQ-17 @req REQ-18 @req REQ-19 @req REQ-20 @req REQ-21 @req REQ-37 @req REQ-39
+
+Supervisor contract tests never open devices. Actual software OFDM integration
+is opt-in: SEMANTIC_SDR_RUN_LOOPBACK_TESTS=1. All execution is user initiated.
+"""
+
+from dataclasses import replace
+import multiprocessing as mp
+import os
+from pathlib import Path
+import tempfile
+import time
+import unittest
+
+from PIL import Image
+
+from applications.image_transfer import supervise
+from configs.runtime import load_config
+
+
+def blocked_initialization(config, mode, cancel, events):
+    while not cancel.wait(0.01):
+        pass
+    events.put(("closed", True))
+
+
+def blocked_shutdown(config, mode, cancel, events):
+    events.put(("ready", time.monotonic()))
+    events.put(("outcome", {"state": "FAILED", "error_code": "SESSION_ABORTED",
+                            "error": "test fault", "sha256_verified": False}))
+    while True:
+        time.sleep(0.01)
+
+
+def cooperative_cancel(config, mode, cancel, events):
+    events.put(("ready", time.monotonic()))
+    cancel.wait()
+    events.put(("outcome", {"state": "CANCELLED", "error_code": "PROCESSING_ABORTED",
+                            "sha256_verified": False}))
+    events.put(("closed", True))
+
+
+def staged_initialization_timeout(config, mode, cancel, events):
+    events.put(("initialization", "e310.rx.open", "STARTED", time.monotonic()))
+    cancel.wait()
+    # Simulate the native call returning after the supervisor's deadline.
+    events.put(("outcome", {"state": "CANCELLED", "error_code": "PROCESSING_ABORTED",
+                            "sha256_verified": False}))
+    events.put(("closed", True))
+
+
+class SupervisorTests(unittest.TestCase):
+    def config(self):
+        config = load_config()
+        return replace(config, session=replace(config.session, initialization_timeout_seconds=2,
+                                               shutdown_timeout_seconds=0.2,
+                                               poll_interval_seconds=0.005))
+
+    def test_initialization_timeout_is_bounded(self):
+        start = time.monotonic()
+        result = supervise(self.config(), "loopback", worker_target=blocked_initialization)
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["error_code"], "INITIALIZATION_TIMEOUT")
+        self.assertIsNone(result["goodput_bits_per_second"])
+        self.assertLess(time.monotonic() - start, 6)
+
+    def test_blocked_shutdown_does_not_claim_release(self):
+        result = supervise(self.config(), "loopback", worker_target=blocked_shutdown)
+        self.assertFalse(result["resource_release_confirmed"])
+        self.assertEqual(result["cleanup_error_code"], "RELEASE_FAILURE")
+        self.assertIsNone(result["goodput_bits_per_second"])
+
+    def test_cancel_is_a_distinct_terminal_result(self):
+        cancel = mp.get_context("spawn").Event()
+        cancel.set()
+        result = supervise(self.config(), "loopback", cancel, worker_target=cooperative_cancel)
+        self.assertEqual(result["state"], "CANCELLED")
+        self.assertIsNone(result["goodput_bits_per_second"])
+
+    def test_timeout_retains_stage_and_is_not_user_cancellation(self):
+        config = self.config()
+        # Leave enough time for a spawned worker to import before reporting.
+        config = replace(config, session=replace(config.session, shutdown_timeout_seconds=1))
+        result = supervise(config, "loopback", worker_target=staged_initialization_timeout)
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["error_code"], "INITIALIZATION_TIMEOUT")
+        self.assertEqual(result["initialization_stage"], "e310.rx.open")
+        self.assertEqual(result["initialization_stage_status"], "STARTED")
+        self.assertIsNone(result["goodput_bits_per_second"])
+
+
+@unittest.skipUnless(os.environ.get("SEMANTIC_SDR_RUN_LOOPBACK_TESTS") == "1",
+                     "Set SEMANTIC_SDR_RUN_LOOPBACK_TESTS=1 to run official OFDM integration")
+class OfficialLoopbackTests(unittest.TestCase):
+    def test_corrupted_payload_iq_is_not_delivered_as_valid_bytes(self):
+        import numpy as np
+        import pmt
+        from gnuradio import gr
+        from phy.ofdm import ImageFlowgraph
+
+        config = load_config()
+
+        class CorruptFirstPayload(gr.sync_block):
+            def __init__(self):
+                gr.sync_block.__init__(self, name="Test-only payload erasure",
+                                       in_sig=[np.complex64], out_sig=[np.complex64])
+                self.region = None
+                self.erased = 0
+
+            def work(self, inputs, outputs):
+                count = len(outputs[0])
+                outputs[0][:] = inputs[0][:count]
+                position = self.nitems_read(0)
+                if self.region is None:
+                    tags = self.get_tags_in_window(0, 0, count,
+                                                   pmt.intern(config.phy.packet_length_tag_key))
+                    if tags:
+                        # Keep the public transmitter's two sync symbols and
+                        # header intact. Erase only its first payload's IQ.
+                        begin = tags[0].offset + 3 * (config.phy.fft_len + config.phy.cp_len)
+                        self.region = (begin, tags[0].offset + pmt.to_long(tags[0].value))
+                if self.region is not None:
+                    low = max(position, self.region[0])
+                    high = min(position + count, self.region[1])
+                    if high > low:
+                        outputs[0][low - position:high - position] = 0
+                        self.erased += high - low
+                return count
+
+        flow = ImageFlowgraph(config, "loopback")
+        erasure = CorruptFirstPayload()
+        flow.disconnect(flow.scale, flow.channel)
+        flow.connect(flow.scale, erasure, flow.channel)
+        valid = b"Y" * config.link.reference_packet_bytes
+        received = []
+        try:
+            flow.start_session()
+            self.assertTrue(flow.admit(b"X" * config.link.reference_packet_bytes))
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and not received:
+                for _ in range(min(flow.available(), 4)):
+                    flow.admit(valid)
+                received.extend(flow.drain())
+                time.sleep(0.005)
+            self.assertGreater(erasure.erased, 0)
+            self.assertTrue(received, "Receiver did not recover following valid packets")
+            self.assertTrue(all(packet == valid for packet in received))
+        finally:
+            flow.shutdown()
+
+    def test_image_roundtrip_and_repeat_session_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "image.png"
+            destination = Path(directory) / "received.png"
+            Image.new("RGB", (31, 27), (12, 120, 33)).save(source)
+            config = load_config(input_path=str(source), output_path=str(destination), timeout=10)
+            session_ids = []
+            for _ in range(2):
+                result = supervise(config, "loopback")
+                self.assertEqual(result["state"], "SUCCEEDED", result)
+                self.assertTrue(result["sha256_verified"])
+                self.assertTrue(result["resource_release_confirmed"])
+                self.assertEqual(source.read_bytes(), destination.read_bytes())
+                self.assertEqual(result["feedback_scope"], "in_process_only")
+                session_ids.append(result["session_id"])
+            self.assertNotEqual(*session_ids)
+
+
+@unittest.skipUnless(os.environ.get("SEMANTIC_SDR_RUN_E310_TESTS") == "1",
+                     "Set SEMANTIC_SDR_RUN_E310_TESTS=1 only when the E310 RF path is ready")
+class E310ImageTests(unittest.TestCase):
+    def test_actual_device_image_roundtrip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "image.png"
+            destination = Path(directory) / "received.png"
+            Image.new("RGB", (61, 57), (12, 120, 33)).save(source)
+            config = load_config(input_path=str(source), output_path=str(destination),
+                                 uri=os.environ.get("SEMANTIC_SDR_E310_URI"), timeout=30)
+            result = supervise(config, "e310")
+            self.assertEqual(result["state"], "SUCCEEDED", result)
+            self.assertTrue(result["sha256_verified"])
+            self.assertTrue(result["resource_release_confirmed"])
+            self.assertIsNotNone(result["hardware_readback"])
+            self.assertEqual(source.read_bytes(), destination.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

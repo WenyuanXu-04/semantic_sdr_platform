@@ -1,0 +1,36 @@
+# 首期图像链路配置：由 configs/runtime.py 校验和加载。
+profile: qpsk_ofdm_v1
+phy:
+  backend: gnuradio_official_ofdm
+  fft_len: 64
+  cp_len: 16
+  bps_header: 1
+  bps_payload: 2
+  packet_length_tag_key: packet_len
+  frame_length_tag_key: frame_packet_len
+  scramble_bits: true
+  rolloff: 0
+  occupied_carriers:
+    - [-26, -25, -24, -23, -22, -20, -19, -18, -17, -16, -15, -14, -13, -12, -11, -10, -9, -8, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26]
+  pilot_carriers: [[-21, -7, 7, 21]]
+  pilot_symbols: [[1, 1, 1, -1]]
+  sync_word1: null  # 官方生成
+  sync_word2: null
+link:
+  reference_packet_bytes: 256
+  feedback_mode: local_loopback  # 尚未实现无线 ACK
+  feedback_interval_seconds: 0.1
+  retry_holdoff_seconds: 0.2
+  max_image_bytes: 67108864
+  max_inflight_pdus: 64
+  receive_queue_packets: 4096
+  max_attempts_per_chunk: 20
+session:
+  initialization_timeout_seconds: 20.0
+  transfer_timeout_seconds: 30.0
+  shutdown_timeout_seconds: 5.0
+  poll_interval_seconds: 0.002
+  warmup_packets: 64
+image_example:
+  input_path: /home/nvidia/gnu-radio-demo/Chapter8_QPSK/cat.jpg
+  output_path: results/cat_out.jpg
