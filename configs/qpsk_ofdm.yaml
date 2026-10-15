@@ -1,11 +1,11 @@
 # 首期图像链路配置：由 configs/runtime.py 校验和加载。
-profile: qpsk_ofdm_v1
+profile: official_ofdm_v1  # qpsk_ofdm_v1 作为历史标识继续兼容
 phy:
   backend: gnuradio_official_ofdm
   fft_len: 64
   cp_len: 16
-  bps_header: 1
-  bps_payload: 2
+  bps_header: 1   # 独立选择：1=BPSK，2=QPSK，3=8PSK
+  bps_payload: 2  # 独立选择：1=BPSK，2=QPSK，3=8PSK
   packet_length_tag_key: packet_len
   frame_length_tag_key: frame_packet_len
   scramble_bits: true

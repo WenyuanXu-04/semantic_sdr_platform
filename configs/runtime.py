@@ -170,13 +170,22 @@ def load_config(phy_path=ROOT / "configs/qpsk_ofdm.yaml",
     hardware = _record(HardwareConfig, hardware_raw)
     image = raw["image_example"]
     _keys(image, ("input_path", "output_path"), ("input_path", "output_path"))
-    if raw["profile"] != "qpsk_ofdm_v1" or phy.backend != "gnuradio_official_ofdm":
+    if raw["profile"] not in ("official_ofdm_v1", "qpsk_ofdm_v1") or phy.backend != "gnuradio_official_ofdm":
         raise ConfigurationError("Unsupported PHY profile", "UNSUPPORTED_CONFIGURATION")
-    for name in ("fft_len", "cp_len", "bps_header", "bps_payload", "rolloff"):
+    for name in ("fft_len", "cp_len", "rolloff"):
         _number(getattr(phy, name), name, 0, 4096, True)
-    if (phy.fft_len, phy.cp_len, phy.bps_header, phy.bps_payload, phy.rolloff) != (64, 16, 1, 2, 0):
-        raise ConfigurationError("First release supports FFT64/CP16, BPSK header and QPSK payload only",
+    if (phy.fft_len, phy.cp_len, phy.rolloff) != (64, 16, 0):
+        raise ConfigurationError("This profile supports FFT64/CP16 and zero rolloff only",
                                  "UNSUPPORTED_CONFIGURATION")
+    # @req REQ-30: match the installed official OFDM constellation choices.
+    # Header and payload are independent; the same snapshot configures TX/RX.
+    for name in ("bps_header", "bps_payload"):
+        value = getattr(phy, name)
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ConfigurationError(f"{name} must be an integer: 1=BPSK, 2=QPSK, 3=8PSK")
+        if value not in (1, 2, 3):
+            raise ConfigurationError(f"Unsupported {name}={value}; use 1=BPSK, 2=QPSK, 3=8PSK",
+                                     "UNSUPPORTED_CONFIGURATION")
     expected_data = tuple(list(range(-26, -21)) + list(range(-20, -7))
                           + list(range(-6, 0)) + list(range(1, 7))
                           + list(range(8, 21)) + list(range(22, 27)))

@@ -78,6 +78,7 @@ class ImageFlowgraph(gr.top_block):
         self.credits = PacketConsumption(config.phy.packet_length_tag_key)
         self.to_stream = pdu.pdu_to_tagged_stream(gr.types.byte_t, config.phy.packet_length_tag_key)
         self.to_pdu = pdu.tagged_stream_to_pdu(gr.types.byte_t, config.phy.packet_length_tag_key)
+        # @req REQ-16: preserve independent header/payload selections for both TX and RX.
         kwargs = asdict(config.phy)
         kwargs.pop("backend")
         frame_key = kwargs.pop("frame_length_tag_key")

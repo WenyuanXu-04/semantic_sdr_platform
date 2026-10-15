@@ -6,7 +6,7 @@
 
 当前已建立工程骨架、分层文档、配置草案与开发交接记录，首期无界面图像收发代码和测试代码已编写，支持官方 OFDM 软件回环及单台 E310 同时发收。实现参考 GNU Radio 官方源码与官方示例，没有迁移旧工程业务代码。用户已验证基础测试、官方 OFDM 软件集成测试及实际图片软件回环。修复配置读回库兼容性后，首次 E310 完整图像验收已通过：内容校验一致、正常退出并确认资源释放。当前仍观察到 O/U 连续性提示，重复验收和所有异常分支尚未完成。
 
-第一版固定：**BPSK PHY 包头 + QPSK 载荷 + OFDM + ANTSDR E310**，暂不加入 FEC。ACK 采用进程内本地联测反馈，无线反向 ACK 尚未实现。配置由统一配置边界加载和校验。
+当前默认：**BPSK PHY 包头 + QPSK 载荷 + OFDM + ANTSDR E310**；包头与载荷调制可分别通过配置选择，暂不加入 FEC。ACK 采用进程内本地联测反馈，无线反向 ACK 尚未实现。配置由统一配置边界加载和校验。
 
 ## 工程目录结构
 
@@ -130,3 +130,15 @@ timeout 8s iio_info -u ip:192.168.1.10 -T 2000
 
 
 配置读回辅助使用与当前 GNU Radio IIO 相同的 `libiio.so.0` 接口版本，避免在多个库版本并存时混用 C 接口。官方 OFDM 处理数字调制/解调，官方 IIO 块处理 E310 的设备收发，直接 C 接口仅用于最终配置读回。读回辅助会单独显示库加载及连接创建阶段；该修订已通过用户提供的九项接口测试及一次完整 E310 图像收发；其余回归仍按实际覆盖范围记录。
+
+## 选择包头与载荷调制
+
+修改 `configs/qpsk_ofdm.yaml` 的 `phy.bps_header` 与 `phy.bps_payload`，两者分别支持整数 `1`（BPSK）、`2`（QPSK）、`3`（8PSK）。例如 `bps_header: 2`、`bps_payload: 3` 表示 QPSK 包头与 8PSK 载荷。每次启动统一校验并将同一设置传给官方 TX/RX；结果 JSON 的 `configuration.phy` 记录实际选择。不支持的值（例如 `4`，并不表示已支持 16QAM）及字符串、浮点数和布尔值会被明确拒绝。
+
+默认配置标识改为 `official_ofdm_v1`，继续接受历史 `qpsk_ofdm_v1` 标识以兼容已有配置；后者只是历史名称，不再锁定调制。现有 YAML 文件名保留以兼容已有命令。调制切换后需重启会话，不进行运行期自动协商。既有 E310 验收只覆盖默认组合，新组合的软件回环证据与硬件验收分别记录。
+
+仅运行调制组合的软件集成回归（不使用设备）：
+
+```bash
+SEMANTIC_SDR_RUN_LOOPBACK_TESTS=1 /usr/bin/python3 -m unittest tests.test_sessions.OfficialLoopbackTests.test_modulation_matrix_image_roundtrip -v
+```

@@ -29,3 +29,5 @@
 - 实现：[runtime.py](../../configs/runtime.py)
 - 测试：[test_image_config_metrics.py](../../tests/test_image_config_metrics.py)
 - 运行及测试命令：[工程 README](../../README.md)
+
+包头和载荷调制已分别作为配置能力开放；取值说明与命令见根 README 的“选择包头与载荷调制”。配置加载与软件图像回环的本次证据见进度记录。

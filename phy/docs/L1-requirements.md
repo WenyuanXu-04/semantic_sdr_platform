@@ -38,7 +38,7 @@
 
 - 需求状态：ACTIVE。
 - 功能描述：提供无需设备即可验证包往返的受控测试条件，并明确能力及限制。
-- 验收条件 / TC-PHY-03：受支持配置下软件回环保持有效包一致；不支持设置明确拒绝；回环测试结论不被当作设备验收。
+- 验收条件 / TC-PHY-03：分别选择受支持的包头和载荷调制，逐组合经真实配置加载、官方收发和图像重组完成软件回环，核对完整性、资源释放及结果中的实际调制设置；不支持设置明确拒绝；回环测试结论不被当作设备验收。
 - 错误语义：UNSUPPORTED_PROFILE 表示设置超出支持范围；LOOPBACK_FAILURE 表示回环未满足契约。
 - 相关对外状态：NOT_READY、READY、RUNNING、FAILED。
 
@@ -56,7 +56,7 @@
 | --- | --- | --- | --- | --- | --- |
 | REQ-14 | ACTIVE | TC-PHY-01（本文件） | [test_phy_boundary.py](../../tests/test_phy_boundary.py)、[test_sessions.py](../../tests/test_sessions.py) | [ofdm.py](../../phy/ofdm.py) | 本次官方收发链路交付通过；历史非法 PDU 测试通过 |
 | REQ-15 | ACTIVE | TC-PHY-02（本文件） | [test_phy_boundary.py](../../tests/test_phy_boundary.py)、[test_sessions.py](../../tests/test_sessions.py) | [ofdm.py](../../phy/ofdm.py) | 历史软件 IQ 损坏测试通过；硬件校验失败统计未验证 |
-| REQ-16 | ACTIVE | TC-PHY-03（本文件） | [test_phy_boundary.py](../../tests/test_phy_boundary.py)、[test_sessions.py](../../tests/test_sessions.py) | [ofdm.py](../../phy/ofdm.py) | 历史官方软件回环通过；当前版软件集成未重跑 |
+| REQ-16 | ACTIVE | TC-PHY-03（本文件） | [test_phy_boundary.py](../../tests/test_phy_boundary.py)、[test_sessions.py](../../tests/test_sessions.py) | [ofdm.py](../../phy/ofdm.py) | 本次默认集成及全部调制组合软件图像回环通过；其他调制的硬件验收未执行 |
 | REQ-17 | ACTIVE | TC-PHY-04（本文件） | [test_phy_boundary.py](../../tests/test_phy_boundary.py)、[test_sessions.py](../../tests/test_sessions.py) | [ofdm.py](../../phy/ofdm.py) | 本次正常停止通过；当前版专项间歇输入验收未覆盖 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。

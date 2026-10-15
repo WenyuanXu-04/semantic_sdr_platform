@@ -27,8 +27,8 @@
 ### @req REQ-30 支持能力约束
 
 - 需求状态：ACTIVE。
-- 功能描述：配置只能声明当前可用能力，不支持的物理层、业务或反馈模式应被拒绝。
-- 验收条件 / TC-CFG-02：受支持组合可验证；未支持能力及无线反馈请求得到明确拒绝，不被静默替代。
+- 功能描述：配置只能声明当前可用能力；包头与载荷的调制分别可选，不应被固定基线组合覆盖或拒绝。不支持的物理层、业务或反馈模式应被拒绝。
+- 验收条件 / TC-CFG-02：逐一加载受支持的包头与载荷调制组合，保留各自选择并形成一致的会话快照；非整数、布尔值及未支持调制明确拒绝。未支持能力及无线反馈请求得到明确拒绝，不被静默替代。
 - 错误语义：UNSUPPORTED_CONFIGURATION 表示配置超出当前能力，不能回退后继续冒用原声明。
 - 相关对外状态：UNVALIDATED、VALID、INVALID。
 
@@ -52,10 +52,10 @@
 
 | 需求 | 需求状态 | 验收测试定义 | 可执行测试位置 | 实现位置 | 验证状态 |
 | --- | --- | --- | --- | --- | --- |
-| REQ-29 | ACTIVE | TC-CFG-01（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次配置加载通过；历史非法配置测试通过 |
-| REQ-30 | ACTIVE | TC-CFG-02（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 当前受支持组合运行通过；历史不支持设置测试通过 |
-| REQ-31 | ACTIVE | TC-CFG-03（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次配置快照关联通过；运行期外部修改场景未覆盖 |
-| REQ-32 | ACTIVE | TC-CFG-04（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次配置关联及此前拒绝/失败语义有记录 |
+| REQ-29 | ACTIVE | TC-CFG-01（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次基础与软件回归通过；非法类型、未知字段与冲突设置检查通过 |
+| REQ-30 | ACTIVE | TC-CFG-02（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次全部调制组合加载及官方软件图像回环通过；不支持调制和反馈拒绝通过 |
+| REQ-31 | ACTIVE | TC-CFG-03（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次全部调制组合的收发与结果快照关联通过；运行期外部修改场景未覆盖 |
+| REQ-32 | ACTIVE | TC-CFG-04（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次组合配置记录与拒绝语义回归通过；证据见进度记录 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。
 

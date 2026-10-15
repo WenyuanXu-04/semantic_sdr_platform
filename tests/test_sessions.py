@@ -8,6 +8,9 @@ is opt-in: SEMANTIC_SDR_RUN_LOOPBACK_TESTS=1. All execution is user initiated.
 from dataclasses import replace
 import multiprocessing as mp
 import os
+import random
+
+import yaml
 from pathlib import Path
 import tempfile
 import time
@@ -16,7 +19,7 @@ import unittest
 from PIL import Image
 
 from applications.image_transfer import supervise
-from configs.runtime import load_config
+from configs.runtime import ROOT, load_config
 
 
 def blocked_initialization(config, mode, cancel, events):
@@ -148,6 +151,38 @@ class OfficialLoopbackTests(unittest.TestCase):
             self.assertTrue(all(packet == valid for packet in received))
         finally:
             flow.shutdown()
+
+    def test_modulation_matrix_image_roundtrip(self):
+        # @req REQ-16 @req REQ-30 @req REQ-31 @req REQ-32 @req REQ-36
+        # Incompressible image exercises multiple fragments, byte values and
+        # non-byte-aligned 8PSK packing. Every pair uses the real YAML loader.
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "matrix.png"
+            Image.frombytes("RGB", (31, 27),
+                            random.Random(20261015).randbytes(31 * 27 * 3)).save(source)
+            expected = source.read_bytes()
+            session_ids = set()
+            for header in (1, 2, 3):
+                for payload in (1, 2, 3):
+                    with self.subTest(header=header, payload=payload):
+                        raw = yaml.safe_load((ROOT / "configs/qpsk_ofdm.yaml").read_text())
+                        raw["phy"].update(bps_header=header, bps_payload=payload)
+                        config_path = Path(directory) / f"config_{header}_{payload}.yaml"
+                        config_path.write_text(yaml.safe_dump(raw))
+                        destination = Path(directory) / f"received_{header}_{payload}.png"
+                        config = load_config(config_path, input_path=str(source),
+                                             output_path=str(destination), timeout=10)
+                        result = supervise(config, "loopback")
+                        self.assertEqual(result["state"], "SUCCEEDED", result)
+                        self.assertTrue(result["sha256_verified"])
+                        self.assertTrue(result["resource_release_confirmed"])
+                        self.assertEqual(destination.read_bytes(), expected)
+                        self.assertGreater(result["fragment_count"], 1)
+                        actual = result["configuration"]["phy"]
+                        self.assertEqual((actual["bps_header"], actual["bps_payload"]),
+                                         (header, payload))
+                        session_ids.add(result["session_id"])
+            self.assertEqual(len(session_ids), 9)
 
     def test_image_roundtrip_and_repeat_session_release(self):
         with tempfile.TemporaryDirectory() as directory:

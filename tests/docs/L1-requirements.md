@@ -47,7 +47,7 @@
 
 - 需求状态：ACTIVE。
 - 功能描述：功能变更与缺陷修复的验证能够关联受影响需求，废弃后保留必要历史追溯。
-- 验收条件 / TC-TST-04：缺陷修复有针对性回归证据；有效共享测试不因局部需求废弃被删除；未执行验证明确保留缺项。
+- 验收条件 / TC-TST-04：缺陷修复有针对性回归证据；调制配置变更覆盖有效组合、非法类型与不支持值，并通过官方软件图像回环核对收发与结果快照；有效共享测试不因局部需求废弃被删除；未执行验证明确保留缺项。
 - 错误语义：REGRESSION_UNVERIFIED 表示变更缺乏所需验证，不能报告为验收完成。
 - 相关对外状态：NOT_RUN、PASSED、FAILED、ERROR、SKIPPED。
 
@@ -55,9 +55,9 @@
 
 | 需求 | 需求状态 | 验收测试定义 | 可执行测试位置 | 实现位置 | 验证状态 |
 | --- | --- | --- | --- | --- | --- |
-| REQ-33 | ACTIVE | TC-TST-01（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 历史追溯检查通过；当前文档修订与全部回归待用户执行 |
-| REQ-34 | ACTIVE | TC-TST-02（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 历史追溯检查通过；当前文档修订与全部回归待用户执行 |
-| REQ-35 | ACTIVE | TC-TST-03（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 历史追溯检查通过；当前文档修订与全部回归待用户执行 |
-| REQ-36 | ACTIVE | TC-TST-04（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 历史追溯检查通过；当前文档修订与全部回归待用户执行 |
+| REQ-33 | ACTIVE | TC-TST-01（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 本次基础和官方软件集成回归通过；设备验收跳过，历史硬件证据范围不变 |
+| REQ-34 | ACTIVE | TC-TST-02（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 本次基础和官方软件集成回归通过；设备验收跳过，历史硬件证据范围不变 |
+| REQ-35 | ACTIVE | TC-TST-03（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 本次基础和官方软件集成回归通过；设备验收跳过，历史硬件证据范围不变 |
+| REQ-36 | ACTIVE | TC-TST-04（本文件） | [test_traceability.py](../../tests/test_traceability.py) | [test_traceability.py](../../tests/test_traceability.py) | 本次基础和官方软件集成回归通过；设备验收跳过，历史硬件证据范围不变 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。

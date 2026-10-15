@@ -93,6 +93,44 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.hardware.sample_rate_hz, 1500000)
         self.assertTrue(Path(config.input_path).is_absolute())
 
+    def test_supported_modulation_pairs_and_recorded_snapshot(self):
+        # @req REQ-30 @req REQ-31 @req REQ-32
+        for header in (1, 2, 3):
+            for payload in (1, 2, 3):
+                with self.subTest(header=header, payload=payload):
+                    config = self.changed(lambda v: v["phy"].update(
+                        bps_header=header, bps_payload=payload))
+                    self.assertEqual((config.phy.bps_header, config.phy.bps_payload),
+                                     (header, payload))
+                    snapshot = config.snapshot()["phy"]
+                    self.assertEqual((snapshot["bps_header"], snapshot["bps_payload"]),
+                                     (header, payload))
+
+    def test_modulation_type_and_unsupported_values_rejected(self):
+        # @req REQ-29 @req REQ-30
+        for field in ("bps_header", "bps_payload"):
+            for value in (0, -1, 4, 16, True, False, 1.0, "2", None):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(ConfigurationError) as caught:
+                        self.changed(lambda v: v["phy"].update({field: value}))
+                    expected = ("INVALID_CONFIGURATION" if isinstance(value, bool)
+                                or not isinstance(value, int) else "UNSUPPORTED_CONFIGURATION")
+                    self.assertEqual(caught.exception.code, expected)
+                    self.assertIn(field, str(caught.exception))
+
+    def test_official_and_legacy_profile_allow_modulation_selection(self):
+        # @req REQ-30 @req REQ-32
+        for profile in ("official_ofdm_v1", "qpsk_ofdm_v1"):
+            with self.subTest(profile=profile):
+                def update(value):
+                    value["profile"] = profile
+                    value["phy"].update(bps_header=2, bps_payload=3)
+                config = self.changed(update)
+                self.assertEqual(config.profile, profile)
+                self.assertEqual((config.phy.bps_header, config.phy.bps_payload), (2, 3))
+        with self.assertRaises(ConfigurationError):
+            self.changed(lambda v: v.update(profile="unknown_ofdm"))
+
     def test_unsupported_modulation_and_feedback_rejected(self):
         for change in (lambda v: v["phy"].update(bps_payload=4),
                        lambda v: v["link"].update(feedback_mode="wireless")):
