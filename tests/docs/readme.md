@@ -8,7 +8,7 @@
 | --- | --- |
 | 各模块 docs/L1 | 获取功能、验收、错误语义和对外状态契约 |
 | 各模块 docs/L2 | 选择契约边界及可观测架构验证点 |
-| applications / adapters / link / phy / hardware / metrics / configs | 提供隔离验证并观测结果 |
+| applications / adapters / link / phy / hardware / metrics / configs / logger | 提供隔离验证并观测结果 |
 | models | 模型需求确认后加入相应验收 |
 | docs/progress_traceability.md | 阅读原有进度与历史参考，不能将旧结果作为当前验证 |
 

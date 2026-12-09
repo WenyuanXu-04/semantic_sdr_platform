@@ -16,21 +16,3 @@ phy:
   pilot_symbols: [[1, 1, 1, -1]]
   sync_word1: null  # 官方生成
   sync_word2: null
-link:
-  reference_packet_bytes: 256
-  feedback_mode: local_loopback  # 尚未实现无线 ACK
-  feedback_interval_seconds: 0.1
-  retry_holdoff_seconds: 0.2
-  max_image_bytes: 67108864
-  max_inflight_pdus: 64
-  receive_queue_packets: 4096
-  max_attempts_per_chunk: 20
-session:
-  initialization_timeout_seconds: 20.0
-  transfer_timeout_seconds: 30.0
-  shutdown_timeout_seconds: 5.0
-  poll_interval_seconds: 0.002
-  warmup_packets: 64
-image_example:
-  input_path: /home/nvidia/gnu-radio-demo/Chapter8_QPSK/cat.jpg
-  output_path: results/cat_out.jpg

@@ -17,11 +17,14 @@ def source_identity():
     """Bind experiment evidence to the authored source, even without a Git repo."""
     root = Path(__file__).resolve().parents[1]
     digest = hashlib.sha256()
-    for module in ("applications", "adapters", "link", "phy", "hardware", "configs", "metrics"):
-        for path in sorted((root / module).glob("*.py")):
-            digest.update(str(path.relative_to(root)).encode() + b"\0")
-            digest.update(path.read_bytes())
-    return {"version": "image_ofdm_v1", "source_sha256": digest.hexdigest()}
+    paths = [root / "errors.py", root / "runtime_comm.py"]
+    for module in ("applications", "adapters", "link", "phy", "hardware", "configs", "metrics", "logger"):
+        paths.extend((root / module).rglob("*.py"))
+    for path in sorted(paths):
+        digest.update(str(path.relative_to(root)).encode() + b"\0")
+        digest.update(path.read_bytes())
+    return {"version": "image_ofdm_v3_runtime", "source_sha256": digest.hexdigest()}
+
 
 
 def make_result(config, mode, outcome, *, total_seconds, resource_release_confirmed,

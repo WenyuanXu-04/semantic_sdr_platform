@@ -79,6 +79,9 @@ class ImageTests(unittest.TestCase):
 class ConfigTests(unittest.TestCase):
     def changed(self, update):
         raw = yaml.safe_load((ROOT / "configs/qpsk_ofdm.yaml").read_text())
+        raw.update(yaml.safe_load((ROOT / "configs/link.yaml").read_text()))
+        raw.update(yaml.safe_load((ROOT / "configs/application.yaml").read_text()))
+        raw.pop("logging", None)
         update(raw)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.yaml"
@@ -88,9 +91,10 @@ class ConfigTests(unittest.TestCase):
     def test_frozen_snapshot_and_explicit_overrides(self):
         config = load_config(input_path="test.png", output_path="received.png", timeout=3)
         self.assertEqual(config.session.transfer_timeout_seconds, 3)
+        original_rate = config.hardware.sample_rate_hz
         snapshot = config.snapshot()
         snapshot["hardware"]["sample_rate_hz"] = 99
-        self.assertEqual(config.hardware.sample_rate_hz, 1500000)
+        self.assertEqual(config.hardware.sample_rate_hz, original_rate)
         self.assertTrue(Path(config.input_path).is_absolute())
 
     def test_supported_modulation_pairs_and_recorded_snapshot(self):

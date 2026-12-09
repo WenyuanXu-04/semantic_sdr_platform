@@ -1,0 +1,9 @@
+link:
+  reference_packet_bytes: 512
+  feedback_mode: local_loopback
+  feedback_interval_seconds: 0.1
+  retry_holdoff_seconds: 0.2
+  max_image_bytes: 67108864
+  max_inflight_pdus: 64
+  receive_queue_packets: 4096
+  max_attempts_per_chunk: 20

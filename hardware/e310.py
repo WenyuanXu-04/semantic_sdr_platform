@@ -10,7 +10,7 @@ import os
 
 from gnuradio import iio
 
-from link.protocol import TransferError
+from errors import TransferError
 
 
 IIO_SONAME = "libiio.so.0"
@@ -197,6 +197,11 @@ class E310:
                 raise TransferError("CONFIGURATION_INCONSISTENT", "Final RX gain mode differs")
         finally:
             self._call("e310.readback.close", attributes.close)
+
+    def start_session(self):
+        if self.state != "READY":
+            raise TransferError("DEVICE_UNAVAILABLE", "Device is not ready")
+        self.state = "RUNNING"
 
     def close(self):
         # Flowgraph.stop()/wait() must precede releasing the public block references.

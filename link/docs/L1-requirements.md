@@ -59,6 +59,14 @@
 - 错误语义：CAPACITY_EXCEEDED 表示当前不能接纳更多业务状态；主动取消单独报告。
 - 相关对外状态：READY、TRANSFERRING、WAITING_FEEDBACK、FAILED、CANCELLED。
 
+### @req REQ-41 基于发送进度的选择恢复
+
+- 需求状态：ACTIVE。
+- 功能描述：分片排队时不重复提交，恢复期限基于可观测发送进度；尝试预算不因单纯排队而耗尽。
+- 验收条件 / TC-LNK-06：排队期间不触发重复发送；发送完成后才计尝试及期限；过期缺片优先恢复，确认和迟到完成事件不产生重复终态；预算仍有界。
+- 错误语义：TX_PROGRESS_FAILURE 表示观测或恢复契约无法成立，不得补造发送完成。
+- 相关对外状态：TRANSFERRING、WAITING_FEEDBACK、FAILED。
+
 ## 需求—测试—实现追溯矩阵
 
 | 需求 | 需求状态 | 验收测试定义 | 可执行测试位置 | 实现位置 | 验证状态 |
@@ -68,8 +76,17 @@
 | REQ-11 | ACTIVE | TC-LNK-03（本文件） | [test_protocol.py](../../tests/test_protocol.py)、[test_phy_boundary.py](../../tests/test_phy_boundary.py) | [protocol.py](../../link/protocol.py) | 本次完整内容校验通过；历史损坏内容测试通过 |
 | REQ-12 | ACTIVE | TC-LNK-04（本文件） | [test_protocol.py](../../tests/test_protocol.py)、[test_phy_boundary.py](../../tests/test_phy_boundary.py) | [protocol.py](../../link/protocol.py) | 本次本地反馈恢复通过；历史预算耗尽测试通过 |
 | REQ-13 | ACTIVE | TC-LNK-05（本文件） | [test_protocol.py](../../tests/test_protocol.py)、[test_phy_boundary.py](../../tests/test_phy_boundary.py) | [protocol.py](../../link/protocol.py) | 历史容量及取消测试通过；当前版高负载资源实测未覆盖 |
+| REQ-41 | ACTIVE | TC-LNK-06（本文件） | [test_protocol.py](../../tests/test_protocol.py)、[test_tx_progress.py](../../tests/test_tx_progress.py) | [protocol.py](../../link/protocol.py) | 在途去重、交接计时、迟到确认、预算和取消回归通过；默认设备完整传图通过；证据见进度记录 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。
 
 
 本次及历史用户验证见 [进度记录](../../docs/progress_traceability.md)。历史测试不替代当前版本全部回归，单次正常图像成功不表示所有错误分支或长期稳定性已验收。
+
+## 公共错误边界整理验收补充
+
+协议格式、乱序重组、重传和完整性契约保持，既有错误码及异常导入兼容。
+
+本轮验证状态：基础与软件回归通过；实际设备同图交替对照通过，故障回滚等异常由受控替身验证，不能外推全部硬件故障和长期稳定性。历史证据独立保留。
+
+框架重构的本轮证据：[验收报告](../../results/framework_refactor_20261015_234808/report.md)、[最终回归](../../results/framework_refactor_20261015_234808/final_tests_v2.log)。历史证据保留，不替代本轮验证。

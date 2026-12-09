@@ -3,8 +3,8 @@ hardware:
   backend: gr_iio
   uri: ip:192.168.1.10
   center_frequency_hz: 2400000000
-  sample_rate_hz: 1500000
-  rf_bandwidth_hz: 1500000
+  sample_rate_hz: 3000000
+  rf_bandwidth_hz: 3000000
   buffer_samples: 32768
   tx_channel: 0
   rx_channel: 0
@@ -13,8 +13,8 @@ hardware:
   rx_gain_mode: slow_attack
   rx_manual_gain_db: 64  # 仅 manual 生效
   filter_source: Design
-  filter_passband_hz: 650000
-  filter_stopband_hz: 740000
+  filter_passband_hz: 1300000
+  filter_stopband_hz: 1480000
   quadrature_correction: true
   rf_dc_correction: true
   baseband_dc_correction: true

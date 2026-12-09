@@ -49,6 +49,14 @@
 - 错误语义：RECORD_UNAVAILABLE 表示结果记录无法完整生成或保存，不等同于业务传输失败。
 - 相关对外状态：RECORDING、FINALIZED、FAILED。
 
+### @req REQ-42 发送阶段观测口径
+
+- 需求状态：ACTIVE。
+- 功能描述：记录发送提交、软件发送边界及待处理包峰值，保留其不能证明射频发完的限制。
+- 验收条件 / TC-MET-05：实际会话记录已消费帧计数、队列峰值和提交至软件边界的延迟；源文件与配置身份可核验，未知硬件时间不补造。
+- 错误语义：MEASUREMENT_UNAVAILABLE 表示无法形成有效的发送阶段观测，不得把未知进度补写为发送完成或射频确认。
+- 相关对外状态：RECORDING、FINALIZED。
+
 ## 需求—测试—实现追溯矩阵
 
 | 需求 | 需求状态 | 验收测试定义 | 可执行测试位置 | 实现位置 | 验证状态 |
@@ -57,8 +65,17 @@
 | REQ-23 | ACTIVE | TC-MET-02（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [results.py](../../metrics/results.py) | 本次阶段及总耗时分别记录；历史无效计时测试通过 |
 | REQ-24 | ACTIVE | TC-MET-03（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [results.py](../../metrics/results.py) | 本次成功吞吐量记录及此前超时无效记录符合契约 |
 | REQ-25 | ACTIVE | TC-MET-04（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [results.py](../../metrics/results.py) | 本次记录完成；历史写入失败测试通过 |
+| REQ-42 | ACTIVE | TC-MET-05（本文件） | [test_tx_progress.py](../../tests/test_tx_progress.py)、[test_sessions.py](../../tests/test_sessions.py) | [运行层](../../applications/runtime.py)、[图像会话](../../applications/session.py)、[tx_progress.py](../../phy/tx_progress.py) | 正式结果的进度口径、峰值、源码及完整性检查通过；射频发完时刻不在观测范围；证据见进度记录 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。
 
 
 本次及历史用户验证见 [进度记录](../../docs/progress_traceability.md)。历史测试不替代当前版本全部回归，单次正常图像成功不表示所有错误分支或长期稳定性已验收。
+
+## 重构版本身份验收补充
+
+拆分后的运行、通信和日志源码均纳入版本身份；成功统计、结果字段与原子保存语义保持，日志不能混入结构化业务结果。
+
+本轮验证状态：基础与软件回归通过；实际设备同图交替对照通过，故障回滚等异常由受控替身验证，不能外推全部硬件故障和长期稳定性。历史证据独立保留。
+
+框架重构的本轮证据：[验收报告](../../results/framework_refactor_20261015_234808/report.md)、[最终回归](../../results/framework_refactor_20261015_234808/final_tests_v2.log)。历史证据保留，不替代本轮验证。

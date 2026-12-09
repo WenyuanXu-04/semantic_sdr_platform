@@ -1,0 +1,11 @@
+session:
+  initialization_timeout_seconds: 20.0
+  transfer_timeout_seconds: 30.0
+  shutdown_timeout_seconds: 5.0
+  poll_interval_seconds: 0.002
+  warmup_packets: 64
+image_example:
+  input_path: /home/nvidia/gnu-radio-demo/Chapter8_QPSK/cat.jpg
+  output_path: results/cat_out.jpg
+logging:
+  level: INFO

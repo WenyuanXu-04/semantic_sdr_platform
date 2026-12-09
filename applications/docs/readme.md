@@ -29,3 +29,14 @@
 - 实现：[image_transfer.py](../../applications/image_transfer.py)
 - 测试：[test_sessions.py](../../tests/test_sessions.py)、[test_image_config_metrics.py](../../tests/test_image_config_metrics.py)
 - 运行及测试命令：[工程 README](../../README.md)
+
+## 重构后的代码职责
+
+- [image_transfer.py](../image_transfer.py)：原启动命令的薄入口，兼容导出原监督接口。
+- [cli.py](../cli.py)：参数解析、配置选择及输出目标检查。
+- [runtime.py](../runtime.py)：执行单元入口、进程监督、流图结束观测及统一停止协调。
+- [session.py](../session.py)：单图会话的初始化、接收交付、反馈、供数和工作进程资源释放。
+- [公共通信](../../runtime_comm.py)：有界接收、线程安全完成状态、进程通信资源与信号通知；本模块负责其需求及生命周期。
+- [公共错误](../../errors.py)：跨模块故障契约，保留链路原导入兼容。
+
+通信基础接口不依赖应用编排；生产运行由运行层装配注入，独立组件验证可使用相同基础接口的默认资源。

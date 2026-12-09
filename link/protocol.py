@@ -23,10 +23,8 @@ HEADER = struct.Struct("!4sBBBB16s32sQIIH")
 CRC = struct.Struct("!I")
 
 
-class TransferError(ValueError):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
+# Compatibility export for existing callers.
+from errors import TransferError
 
 
 @dataclass(frozen=True)
@@ -104,6 +102,8 @@ class Sender:
         self.holdoff, self.max_attempts = holdoff, max_attempts
         self.acked = bytearray(self.count)
         self.attempts = [0] * self.count
+        self.pending = set()
+        self.last_selected = None
         self.retry_due = []
         self.initial_index = 0
         self.initial_packets = self.retry_packets = self.idle_packets = 0
@@ -122,43 +122,59 @@ class Sender:
             self.complete = True
             self.state = "SUCCEEDED"
 
+    def mark_transmitted(self, index, when, device_delay=0.0):
+        """@req REQ-41: software handoff, not an over-the-air ACK.
+
+        Waiting in the queue does not consume attempts or start a retry timer.
+        A receiver ACK can precede this delayed control-thread observation.
+        """
+        if self.state == "CANCELLED":
+            return
+        if index not in self.pending:
+            raise TransferError("TX_PROGRESS_FAILURE", "Unexpected or repeated transmit completion")
+        self.pending.remove(index)
+        self.attempts[index] += 1
+        if not self.acked[index] and not self.complete:
+            heapq.heappush(self.retry_due, (when + device_delay + self.holdoff, index))
+
     def next_packet(self, now):
+        self.last_selected = None
         if self.complete or self.state == "CANCELLED":
             return None
         self.state = "TRANSFERRING"
-        if self.initial_index < self.count:
+        index = None
+        while self.retry_due:
+            deadline, candidate = self.retry_due[0]
+            if self.acked[candidate]:
+                heapq.heappop(self.retry_due)
+                continue
+            if deadline > now:
+                break
+            heapq.heappop(self.retry_due)
+            if candidate in self.pending:
+                raise TransferError("TX_PROGRESS_FAILURE", "A queued fragment became retry eligible")
+            if self.attempts[candidate] >= self.max_attempts:
+                self.state = "FAILED"
+                raise TransferError("RECOVERY_EXHAUSTED", "Fragment recovery budget exhausted")
+            index = candidate
+            self.retry_packets += 1
+            break
+        if index is None and self.initial_index < self.count:
             index = self.initial_index
             self.initial_index += 1
             self.initial_packets += 1
-        else:
-            index = None
-            # Ordered deadlines avoid scanning every fragment for each idle PDU.
-            while self.retry_due:
-                deadline, candidate = self.retry_due[0]
-                if self.acked[candidate]:
-                    heapq.heappop(self.retry_due)
-                    continue
-                if deadline > now:
-                    break
-                heapq.heappop(self.retry_due)
-                if self.attempts[candidate] >= self.max_attempts:
-                    self.state = "FAILED"
-                    raise TransferError("RECOVERY_EXHAUSTED", "Fragment recovery budget exhausted")
-                index = candidate
-                self.retry_packets += 1
-                break
-            if index is None:
-                self.state = "WAITING_FEEDBACK"
-                self.idle_packets += 1
-                return self.codec.idle
-        self.attempts[index] += 1
-        heapq.heappush(self.retry_due, (now + self.holdoff, index))
+        if index is None:
+            self.state = "WAITING_FEEDBACK"
+            return self.codec.idle
+        self.pending.add(index)
+        self.last_selected = index
         return self.codec.packet(self.data, self.session, self.digest, index)
 
     def cancel(self):
         self.state = "CANCELLED"
         self.data = b""
         self.retry_due.clear()
+        self.pending.clear()
 
 
 class Receiver:

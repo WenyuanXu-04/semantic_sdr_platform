@@ -36,7 +36,7 @@
 
 - 需求状态：ACTIVE。
 - 功能描述：同一会话的各模块和结果记录关联同一份有效设置，不因外部配置变化形成未声明混用。
-- 验收条件 / TC-CFG-03：会话期间外部配置变化不会悄然改变该会话的有效上下文；新会话可明确采用新的有效设置。
+- 验收条件 / TC-CFG-03：会话期间外部配置变化不会悄然改变该会话的有效上下文；新会话可明确采用新的有效设置。调整默认传输配置后，默认入口应完成图像完整交付并记录实际配置；显式指定的兼容历史配置仍按自身设置生效。速率配置调整须在相同业务与恢复条件下对照验证，设备实际收发设置符合声明，性能结论同时保留完整性、释放及异常观测范围。
 - 错误语义：CONFIGURATION_MISMATCH 表示模块所用设置与会话上下文不一致，不能继续报告有效运行。
 - 相关对外状态：VALID、INVALID。
 
@@ -54,10 +54,24 @@
 | --- | --- | --- | --- | --- | --- |
 | REQ-29 | ACTIVE | TC-CFG-01（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次基础与软件回归通过；非法类型、未知字段与冲突设置检查通过 |
 | REQ-30 | ACTIVE | TC-CFG-02（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次全部调制组合加载及官方软件图像回环通过；不支持调制和反馈拒绝通过 |
-| REQ-31 | ACTIVE | TC-CFG-03（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次全部调制组合的收发与结果快照关联通过；运行期外部修改场景未覆盖 |
+| REQ-31 | ACTIVE | TC-CFG-03（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py)、[test_sessions.py](../../tests/test_sessions.py) | [runtime.py](../../configs/runtime.py)、[业务默认配置](../qpsk_ofdm.yaml)、[设备默认配置](../e310.yaml) | 包长阶段原图软硬件及显式历史配置通过；本轮速率阶段软件回归及默认入口三图设备交付通过；组合采用显式兼容配置；跨包长限制、运行期外部修改场景未覆盖 |
 | REQ-32 | ACTIVE | TC-CFG-04（本文件） | [test_image_config_metrics.py](../../tests/test_image_config_metrics.py) | [runtime.py](../../configs/runtime.py) | 本次组合配置记录与拒绝语义回归通过；证据见进度记录 |
 
 验收测试定义覆盖各条需求的正常行为与错误语义。实际实现和测试建立后，用真实文件定位与验证证据回填；尚未执行的场景不得标记通过。废弃需求保留原编号、原因与历史追溯。
 
 
 本次及历史用户验证见 [进度记录](../../docs/progress_traceability.md)。历史测试不替代当前版本全部回归，单次正常图像成功不表示所有错误分支或长期稳定性已验收。
+
+默认配置调整及已知兼容限制见 [本次验收报告](../../results/default_packet512_20261015_2036/report.md)；默认包长不保证适用于全部受支持调制，配置有效性检查尚未覆盖官方后端的全部调度缓冲组合限制。
+
+速率配置调整的 REQ-31/REQ-32 证据见 [速率验收报告](../../results/sample_rate_optimization_20261015_204820/report.md)：候选对照及默认入口完整交付通过，当前快照与实际设备读回一致，历史配置显式保留；完整连续性、其他射频条件与长期稳定性尚未验收。实现资产：[设备默认配置](../e310.yaml)、[历史设备配置](../e310_1p5msps.yaml)；验收入口：[会话测试](../../tests/test_sessions.py)、报告中的实际设备运行记录。
+
+后续 [更高速率与容量对照](../../results/high_rate_optimization_20261015_205818/report.md) 未取得可重复的进一步收益，默认资产保持本轮开始时内容；筛查、复验、初始化前提失败与当前默认交付分别记录，不以失败耗时计算优化收益。
+
+## 配置职责分级验收补充
+
+已有完整配置及显式覆盖仍按声明生效；分层配置装配成同一不可变快照，缺失、冲突和不支持设置保持明确错误语义。
+
+本轮验证状态：基础与软件回归通过；实际设备同图交替对照通过，故障回滚等异常由受控替身验证，不能外推全部硬件故障和长期稳定性。历史证据独立保留。
+
+框架重构的本轮证据：[验收报告](../../results/framework_refactor_20261015_234808/report.md)、[最终回归](../../results/framework_refactor_20261015_234808/final_tests_v2.log)。历史证据保留，不替代本轮验证。

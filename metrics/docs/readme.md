@@ -28,3 +28,7 @@
 - 实现：[results.py](../../metrics/results.py)
 - 测试：[test_image_config_metrics.py](../../tests/test_image_config_metrics.py)
 - 运行及测试命令：[工程 README](../../README.md)
+
+## 重构版本追溯
+
+结果字段和原子保存方式保留，配置快照新增实际日志级别。源码身份覆盖根公共契约/通信、应用运行层、拆分配置及公共日志；实验产物和测试不混入运行源码身份。历史代码身份不冒用为重构后验收。

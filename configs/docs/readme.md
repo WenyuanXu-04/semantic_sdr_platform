@@ -31,3 +31,16 @@
 - 运行及测试命令：[工程 README](../../README.md)
 
 包头和载荷调制已分别作为配置能力开放；取值说明与命令见根 README 的“选择包头与载荷调制”。配置加载与软件图像回环的本次证据见进度记录。
+
+设备配置入口：[当前默认配置](../e310.yaml)、[速率调优前的显式回退配置](../e310_1p5msps.yaml)。回退资产保留原设置，当前默认的来源、对照条件和验收范围见 [速率优化报告](../../results/sample_rate_optimization_20261015_204820/report.md)。
+
+## 分级配置入口
+
+| 资产 | 作用 | 校验代码 |
+| --- | --- | --- |
+| [application.yaml](../application.yaml) | 应用预算、图像路径和日志级别 | [application.py](../application.py) |
+| [qpsk_ofdm.yaml](../qpsk_ofdm.yaml) | PHY 配置 | [phy.py](../phy.py) |
+| [link.yaml](../link.yaml) | 业务包与恢复策略 | [link.py](../link.py) |
+| [e310.yaml](../e310.yaml) | 设备配置 | [hardware.py](../hardware.py) |
+
+[runtime.py](../runtime.py) 保留统一加载及类型导入兼容，装配不可变快照；[common.py](../common.py) 提供共享解析及错误语义。原完整 YAML 的链路、会话和图像设置继续支持；显式应用/链路文件覆盖对应历史设置，命令行路径、设备地址和传输预算覆盖最终相应字段。配置文件相对路径及资产中的相对业务路径均按工程根解析。

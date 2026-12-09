@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ("applications", "adapters", "link", "phy", "hardware", "metrics",
-           "models", "configs", "tests")
+           "models", "configs", "tests", "logger")
 
 
 class TraceabilityTests(unittest.TestCase):

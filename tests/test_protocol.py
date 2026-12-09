@@ -70,6 +70,8 @@ class ProtocolTests(unittest.TestCase):
 
     def test_selective_retry_and_idle_holdoff(self):
         self.packets()
+        for index in range(self.sender.count):
+            self.sender.mark_transmitted(index, 0)
         self.sender.feedback(Feedback(self.sender.session, tuple(range(1, self.sender.count))))
         self.assertEqual(self.sender.next_packet(0.1), self.codec.idle)
         self.assertEqual(self.codec.decode(self.sender.next_packet(0.3)).index, 0)
@@ -79,7 +81,9 @@ class ProtocolTests(unittest.TestCase):
     def test_recovery_budget_exhausts(self):
         sender = Sender(self.codec, b"abc", 0.2, 2)
         sender.next_packet(0)
+        sender.mark_transmitted(0, 0)
         sender.next_packet(0.3)
+        sender.mark_transmitted(0, 0.3)
         with self.assertRaises(TransferError) as error:
             sender.next_packet(0.6)
         self.assertEqual(error.exception.code, "RECOVERY_EXHAUSTED")
